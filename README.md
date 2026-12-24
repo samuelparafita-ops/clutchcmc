@@ -9,6 +9,7 @@ Panel interno de negocio de Clutch, para dos usuarios: Samu y Fabián.
 | Marketing | Instagram y LinkedIn: calendario de contenido y rendimiento de cada publicación o anuncio. |
 | Calendario | Tareas, plazos y reuniones, para Samu, Fabián o ambos. |
 | Caja | Gastos que adelanta cada uno, reparto y quién debe a quién. |
+| Soporte | Incidencias que registra el bot de la app: qué pasa, a quién, quién la lleva y cómo se resolvió. |
 
 > No subas nunca a este repositorio datos reales, claves ni correos.
 
@@ -30,6 +31,7 @@ Sin `DATABASE_URL`, en local se usan los datos inventados de `src/datos/ejemplo.
 1. Importa el repositorio en Vercel.
 2. En **Storage**, crea una base Postgres (Neon) en Frankfurt y conéctala al proyecto solo en **Production**. Eso añade `DATABASE_URL`.
 3. En **Settings, Environment Variables**, añade `CODIGO_ACTIVACION`, con 12 caracteres o más.
+   Para el bot de soporte, añade también `CLAVE_SOPORTE`, con 32 o más ([cómo conectarlo](docs/bot-soporte.md)).
 4. Despliega. Las tablas se crean solas (`npm run vercel-build` aplica lo que falte de `db/`).
 5. Cada uno entra en «Es mi primera vez», escribe el código y elige su contraseña.
 

@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { exigirUsuario } from "@/acceso/sesion";
 import {
-  ASIGNACIONES, CATEGORIAS, ESTADOS_PUBLICACION, FORMATOS, ORIGENES, PAGADORES, PERFILES, REDES, REPETICIONES,
+  ASIGNACIONES, CATEGORIAS, ESTADOS_INCIDENCIA, ESTADOS_PUBLICACION, FORMATOS, ORIGENES, PAGADORES, PERFILES, REDES, REPETICIONES,
   TIPOS_TAREA, USUARIOS,
 } from "@/config/nombres";
 import { NOMBRE_PERIODICIDAD, NOMBRE_PLAN } from "@/config/tarifas";
@@ -14,7 +14,7 @@ import { seSolapan } from "@/negocio/metricas";
 import type { Suscripcion } from "@/negocio/tipos";
 
 const TABLAS = {
-  gastos: true, ingresos: true, liquidaciones: true, clientes: true, suscripciones: true, publicaciones: true, tareas: true,
+  gastos: true, ingresos: true, liquidaciones: true, clientes: true, suscripciones: true, publicaciones: true, tareas: true, incidencias: true,
 } as const;
 type Tabla = keyof typeof TABLAS;
 
@@ -217,4 +217,28 @@ export async function marcarTarea(id: string, hecha: boolean): Promise<Resultado
   await exigirUsuario();
   if (typeof id !== "string" || !esId(id)) return YA_NO_ESTA;
   return guardar("tareas", id, { hecha: hecha === true });
+}
+
+/** Desde el panel solo se cambia el estado, quién la lleva, la solución y las notas. Lo demás lo cuenta el bot. */
+export async function guardarIncidencia(_: Resultado, datos: FormData): Promise<Resultado> {
+  const usuario = await exigirUsuario();
+  const f = new Lector(datos);
+  const id = f.id();
+  const estado = f.opcion("estado", ESTADOS_INCIDENCIA);
+  const asignada = f.opcion("asignada", { nadie: "", ...ASIGNACIONES });
+  const solucion = f.texto("solucion", { max: 1000 });
+  const notas = f.texto("notas", { max: 2000 });
+  if (f.fallos) return f.fallos;
+  if (!id) return YA_NO_ESTA;
+  // Editar una ya resuelta no cambia quién la cerró ni cuándo.
+  const filas = await (await base()).consulta(
+    `update incidencias set estado = $2, asignada = $3, solucion = $4, notas = $5,
+       resuelta = case when $2 = 'resuelta' then coalesce(resuelta, now()) end,
+       resuelta_por = case when $2 = 'resuelta' then coalesce(resuelta_por, $6) end
+     where id = $1 returning id`,
+    [id, estado, asignada === "nadie" ? null : asignada, solucion, notas, usuario.id],
+  );
+  if (filas.length === 0) return YA_NO_ESTA;
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

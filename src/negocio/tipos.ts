@@ -107,3 +107,29 @@ export interface Tarea {
   asignada: Asignacion;
   hecha: boolean;
 }
+
+export type EstadoIncidencia = "abierta" | "escalada" | "resuelta";
+export type Gravedad = "alta" | "media" | "baja";
+export type CategoriaSoporte = "acceso" | "pagos" | "datos" | "error" | "duda" | "sugerencia" | "otra";
+
+export interface Incidencia {
+  id: string;
+  referencia: string;
+  momento: Date;
+  abierta: Date;
+  resuelta: Date | null;
+  estado: EstadoIncidencia;
+  resuelta_por: "bot" | UsuarioId | null;
+  gravedad: Gravedad;
+  categoria: CategoriaSoporte;
+  /** Parte de la app donde pasó. */
+  apartado: string;
+  titulo: string;
+  resumen: string;
+  solucion: string;
+  correo: string;
+  dispositivo: string;
+  version: string;
+  asignada: Asignacion | null;
+  notas: string;
+}

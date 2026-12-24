@@ -5,7 +5,7 @@
 import { cifrarClave } from "@/acceso/claves";
 import { TARIFAS } from "@/config/tarifas";
 import { hoyEnMadrid, sumarDias } from "@/negocio/fechas";
-import type { Asignacion, Categoria, Formato, Origen, Pagador, Perfil, Periodicidad, Plan, Red, Tarea } from "@/negocio/tipos";
+import type { Asignacion, Categoria, CategoriaSoporte, EstadoIncidencia, Formato, Gravedad, Origen, Pagador, Perfil, Periodicidad, Plan, Red, Tarea } from "@/negocio/tipos";
 import type { BaseDatos } from "./bd";
 
 export const CLAVE_EJEMPLO = "clutch-ejemplo";
@@ -45,7 +45,7 @@ export async function sembrar(bd: BaseDatos): Promise<void> {
   for (const [nombre, perfil, plan, periodicidad, alta, origen, profesionales, atletas, ciudad, extra] of clientes) {
     const [c] = await insertar("clientes", {
       nombre, perfil, origen, profesionales, atletas, ciudad,
-      contacto: "Persona de ejemplo", correo: "contacto@ejemplo.invalid", telefono: "600 000 000",
+      contacto: "Persona de ejemplo", correo: nombre === "Clínica Ejemplo Este" ? "contacto@ejemplo.invalid" : "", telefono: "600 000 000",
       cobro_fallido: extra?.fallido ?? false,
     });
     await insertar("suscripciones", {
@@ -117,5 +117,27 @@ export async function sembrar(bd: BaseDatos): Promise<void> {
   ];
   for (const [titulo, tipo, fecha, asignada, hecha, hora] of tareas) {
     await insertar("tareas", { titulo, tipo, fecha: d(fecha), asignada, hecha: hecha ?? false, hora: hora ?? "" });
+  }
+
+  /** Hace tantas horas. */
+  const h = (horas: number) => new Date(Date.now() - horas * 3_600_000).toISOString();
+  const incidencias: [string, EstadoIncidencia, Gravedad, CategoriaSoporte, string, number, number | null, ("bot" | "samu" | "fabian")?, string?, string?][] = [
+    ["El CSV del GPS no se importa", "escalada", "alta", "datos", "GPS", 5, null, undefined, "Al subir el archivo aparece «Formato no reconocido». Lo ha intentado con dos exportaciones distintas.", "El bot propuso guardar el archivo en UTF-8. No funcionó."],
+    ["No le llega el correo para cambiar la contraseña", "escalada", "media", "acceso", "Inicio", 26, null, undefined, "Ha pedido el correo tres veces y no aparece en spam."],
+    ["Pregunta cómo duplicar una plantilla", "abierta", "baja", "duda", "Plantillas y Protocolos", 0.4, null, undefined, "Quiere reutilizar una sesión en otro grupo."],
+    ["Se le ha cobrado dos veces", "resuelta", "alta", "pagos", "", 74, 70, "samu", "Dos cargos el mismo día.", "Era una retención del banco. Se liberó sola."],
+    ["No encuentra dónde cambiar los umbrales", "resuelta", "baja", "duda", "Carga y Wellness", 50, 49.95, "bot", "Buscaba los umbrales de aviso.", "Se le indicó la ruta en los ajustes."],
+    ["La gráfica sale vacía en la tableta", "resuelta", "media", "error", "Carga y Wellness", 120, 96, "fabian", "Solo pasa en vertical.", "Corregido en la versión 1.4.2."],
+    ["Quiere añadir a otro profesional", "resuelta", "baja", "duda", "Mi Clínica", 168, 167.9, "bot", "Tiene un compañero nuevo.", "Se le explicó cómo invitarlo y darle permisos."],
+    ["Pide exportar informes en Word", "resuelta", "baja", "sugerencia", "Atletas", 300, 299.8, "bot", "Ahora solo puede en PDF.", "Anotado como sugerencia."],
+    ["No recuerda con qué correo se registró", "resuelta", "media", "acceso", "Inicio", 410, 409.9, "bot", "", "Se le ayudó a encontrarlo."],
+  ];
+  for (const [i, [titulo, estado, gravedad, categoria, apartado, abierta, resuelta, por, resumen, solucion]] of incidencias.entries()) {
+    await insertar("incidencias", {
+      referencia: `ejemplo-${i + 1}`, titulo, estado, gravedad, categoria, apartado, momento: h(resuelta ?? abierta), abierta: h(abierta),
+      resuelta: resuelta === null ? null : h(resuelta), resuelta_por: por ?? null, resumen: resumen ?? "", solucion: solucion ?? "",
+      correo: i % 3 === 1 ? "otra-persona@ejemplo.invalid" : "contacto@ejemplo.invalid", dispositivo: "Chrome en Windows", version: "1.4.1",
+      asignada: i === 0 ? "fabian" : null,
+    });
   }
 }

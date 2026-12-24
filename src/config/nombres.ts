@@ -1,6 +1,6 @@
 /** Textos que ve la persona para cada valor guardado. El orden es el de los formularios. */
 import type {
-  Asignacion, Categoria, EstadoPublicacion, Formato, Origen, Pagador, Perfil, Red, Repeticion, Tarea, UsuarioId,
+  Asignacion, Categoria, CategoriaSoporte, EstadoIncidencia, EstadoPublicacion, Formato, Gravedad, Origen, Pagador, Perfil, Red, Repeticion, Tarea, UsuarioId,
 } from "@/negocio/tipos";
 
 export const USUARIOS: Record<UsuarioId, string> = { samu: "Samu", fabian: "Fabián" };
@@ -50,3 +50,19 @@ export const ESTADOS_PUBLICACION: Record<EstadoPublicacion, string> = {
   publicada: "Publicada",
 };
 export const TIPOS_TAREA: Record<Tarea["tipo"], string> = { tarea: "Tarea", plazo: "Plazo", reunion: "Reunión" };
+
+export const ESTADOS_INCIDENCIA: Record<EstadoIncidencia, string> = {
+  abierta: "La lleva el bot",
+  escalada: "Os necesita",
+  resuelta: "Resuelta",
+};
+export const GRAVEDADES: Record<Gravedad, string> = { alta: "Alta", media: "Media", baja: "Baja" };
+export const CATEGORIAS_SOPORTE: Record<CategoriaSoporte, string> = {
+  acceso: "Acceso a la cuenta",
+  pagos: "Pagos y plan",
+  datos: "Datos e importación",
+  error: "Fallo de la app",
+  duda: "Duda de uso",
+  sugerencia: "Sugerencia",
+  otra: "Otra",
+};

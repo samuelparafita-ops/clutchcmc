@@ -42,4 +42,18 @@ export const diaLargo = fecha({ weekday: "long", day: "numeric", month: "long" }
 export const mesCorto = fecha({ month: "short" });
 export const mesLargo = fecha({ month: "long", year: "numeric" });
 
+/** Momento exacto, en hora de España. */
+const conHora = new Intl.DateTimeFormat("es-ES", {
+  timeZone: "Europe/Madrid", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
+});
+export const fechaHora = (d: Date) => conHora.format(d);
+
+/** 95 → "1 h 35 min" */
+export function duracion(minutos: number): string {
+  const m = Math.max(1, Math.round(minutos));
+  if (m < 60) return `${m} min`;
+  if (m < 24 * 60) return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`;
+  return cuenta(Math.round(m / 1440), "día", "días");
+}
+
 export const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);

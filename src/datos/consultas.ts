@@ -1,6 +1,6 @@
 import "server-only";
 import { exigirUsuario } from "@/acceso/sesion";
-import type { Cliente, Gasto, Ingreso, Liquidacion, Publicacion, Red, Suscripcion, Tarea } from "@/negocio/tipos";
+import type { Cliente, Gasto, Incidencia, Ingreso, Liquidacion, Publicacion, Red, Suscripcion, Tarea } from "@/negocio/tipos";
 import { base } from "./bd";
 
 /** Toda lectura pasa por aquí, y aquí se comprueba la sesión. */
@@ -24,3 +24,4 @@ export const liquidaciones = () => leer<Liquidacion>("select * from liquidacione
 export const publicaciones = (red: Red) =>
   leer<Publicacion>("select * from publicaciones where red = $1 order by fecha, hora, titulo", [red]);
 export const tareas = () => leer<Tarea>("select * from tareas order by fecha, hora, titulo");
+export const incidencias = () => leer<Incidencia>("select * from incidencias order by abierta desc");

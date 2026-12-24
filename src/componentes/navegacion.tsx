@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, ChartNoAxesColumn, Megaphone, Scale, Users } from "lucide-react";
+import { CalendarDays, ChartNoAxesColumn, LifeBuoy, Megaphone, Scale, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -10,6 +10,7 @@ const AREAS = [
   { ruta: "/marketing", nombre: "Marketing", Icono: Megaphone },
   { ruta: "/calendario", nombre: "Calendario", Icono: CalendarDays },
   { ruta: "/caja", nombre: "Caja", Icono: Scale },
+  { ruta: "/soporte", nombre: "Soporte", Icono: LifeBuoy },
 ];
 
 export function Navegacion() {

@@ -3,11 +3,12 @@ import { caja, partes } from "./caja";
 import { apuntes, cuentas, sinIva } from "./cuentas";
 import { diasEntre, finDeMes, hoyEnMadrid, rejilla, sumarMeses } from "./fechas";
 import { esFecha, Lector, leerEuros } from "./formularios";
-import { euros, eurosExactos, paraCampo } from "./formato";
+import { duracion, euros, eurosExactos, paraCampo } from "./formato";
 import { cobros, facturadoA, ingresosRecurrentes, ltvEstimado, periodoActual, seSolapan } from "./metricas";
 import { comparable, desplazar, leerPeriodo } from "./periodos";
 import { ratioConjunto, suma } from "./rendimiento";
-import type { Cliente, Gasto, Liquidacion, Publicacion, Suscripcion } from "./tipos";
+import { cifras, leerAviso, porUrgencia } from "./soporte";
+import type { Cliente, Gasto, Incidencia, Liquidacion, Publicacion, Suscripcion } from "./tipos";
 
 const HOY = "2026-12-24";
 const DICIEMBRE = { inicio: "2026-12-01", fin: HOY };
@@ -171,4 +172,42 @@ it("escribe las cifras en formato español", () => {
   expect(euros(-20)).toBe("0\u00a0€");
   expect(eurosExactos(89_17)).toBe("89,17\u00a0€");
   expect(leerEuros(paraCampo(1164_50))).toBe(1164_50);
+});
+
+describe("soporte", () => {
+  const AHORA = Date.parse("2026-12-24T12:00:00Z");
+  const aviso = { referencia: "r1", momento: "2026-12-24T12:00:00+01:00", estado: "abierta", gravedad: "alta", categoria: "error", titulo: " No abre " };
+  const errores = (d: unknown) => { const r = leerAviso(d, AHORA); return "errores" in r ? Object.keys(r.errores) : []; };
+
+  it("acepta un aviso mínimo y pasa la hora a UTC", () => {
+    expect(leerAviso(aviso, AHORA)).toMatchObject({ aviso: { titulo: "No abre", resumen: "", momento: "2026-12-24T11:00:00.000Z" } });
+  });
+  it("rechaza la conversación y cualquier campo de más", () => {
+    expect(errores({ ...aviso, conversacion: ["hola"] })).toEqual(["conversacion"]);
+    expect(errores(JSON.parse('{"__proto__":1}'))).toContain("__proto__");
+  });
+  it("señala cada campo que está mal", () => {
+    expect(errores({ ...aviso, referencia: "", estado: "toString", gravedad: 3, momento: "2026-12-24", resumen: "x".repeat(1001) }).sort())
+      .toEqual(["estado", "gravedad", "momento", "referencia", "resumen"]);
+    expect(errores({ ...aviso, momento: "2026-12-24T12:06:00Z" })).toEqual(["momento"]);
+    expect(errores({ ...aviso, abierta: "2026-12-24T11:00:01Z" })).toEqual(["abierta"]);
+    for (const malo of [null, [], "hola", 3]) expect(errores(malo)).toEqual(["cuerpo"]);
+  });
+
+  const inc = (d: Partial<Incidencia>) => ({ estado: "abierta", gravedad: "baja", resuelta: null, resuelta_por: null, abierta: new Date(AHORA), ...d }) as Incidencia;
+  const tras = (min: number, por: Incidencia["resuelta_por"]) => inc({ estado: "resuelta", resuelta: new Date(AHORA + min * 60_000), resuelta_por: por });
+  it("cuenta lo pendiente siempre y el resto solo en el periodo", () => {
+    const vieja = inc({ estado: "escalada", abierta: new Date(AHORA - 90 * 86_400_000) });
+    expect(cifras([vieja, tras(10, "bot"), tras(20, "samu"), tras(9000, "bot")], new Date(AHORA - 1)))
+      .toEqual({ pendientes: 1, escaladas: 1, nuevas: 3, resueltas: 3, porBot: 2, minutos: 20 });
+    expect(cifras([tras(10, "bot"), tras(20, "bot")], new Date(0)).minutos).toBe(15);
+    expect(cifras([], new Date(0)).minutos).toBeNull();
+  });
+  it("pone delante lo que espera a una persona", () => {
+    const orden = [inc({ id: "a", gravedad: "alta" }), inc({ id: "b", estado: "escalada" }), inc({ id: "c", estado: "escalada", gravedad: "alta" })];
+    expect(orden.toSorted(porUrgencia).map((i) => i.id)).toEqual(["c", "b", "a"]);
+  });
+  it("escribe duraciones legibles", () => {
+    expect([0, 45, 60, 95, 2880].map(duracion)).toEqual(["1 min", "45 min", "1 h", "1 h 35 min", "2 días"]);
+  });
 });
