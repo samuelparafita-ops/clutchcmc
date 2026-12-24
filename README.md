@@ -28,7 +28,7 @@ Sin `DATABASE_URL`, en local se usan los datos inventados de `src/datos/ejemplo.
 ## Desplegar en Vercel
 
 1. Importa el repositorio en Vercel.
-2. En **Storage**, crea una base Postgres (Neon) y conéctala al proyecto solo en **Production**. Eso añade `DATABASE_URL`.
+2. En **Storage**, crea una base Postgres (Neon) en Frankfurt y conéctala al proyecto solo en **Production**. Eso añade `DATABASE_URL`.
 3. En **Settings, Environment Variables**, añade `CODIGO_ACTIVACION`, con 12 caracteres o más.
 4. Despliega. Las tablas se crean solas (`npm run vercel-build` aplica lo que falte de `db/`).
 5. Cada uno entra en «Es mi primera vez», escribe el código y elige su contraseña.
