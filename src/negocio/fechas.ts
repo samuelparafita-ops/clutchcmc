@@ -37,3 +37,25 @@ export function hoyEnMadrid(ahora = new Date()): Fecha {
     day: "2-digit",
   }).format(ahora);
 }
+
+export const inicioDeMes = (fecha: Fecha): Fecha => `${fecha.slice(0, 7)}-01`;
+
+export function sumarDias(fecha: Fecha, dias: number): Fecha {
+  return aFecha(new Date(aUtc(fecha).getTime() + dias * DIA_MS));
+}
+
+/** Días que enseña una rejilla mensual: semanas completas, de lunes a domingo. */
+export function rejilla(mes: Fecha): Fecha[] {
+  const primero = inicioDeMes(mes);
+  const desplazamiento = (aUtc(primero).getUTCDay() + 6) % 7;
+  const inicio = sumarDias(primero, -desplazamiento);
+  const semanas = Math.ceil((desplazamiento + Number(finDeMes(mes).slice(8))) / 7);
+  return Array.from({ length: semanas * 7 }, (_, i) => sumarDias(inicio, i));
+}
+
+/** Fechas de algo que empieza en `desde` y se repite cada `meses`, hasta `limite` incluido. */
+export function repeticiones(desde: Fecha, meses: number, limite: Fecha): Fecha[] {
+  const fechas: Fecha[] = [];
+  for (let i = 0, f = desde; f <= limite; f = sumarMeses(desde, ++i * meses)) fechas.push(f);
+  return fechas;
+}
