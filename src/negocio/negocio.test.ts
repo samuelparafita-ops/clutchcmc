@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { caja, partes } from "./caja";
-import { apuntes, cuentas, sinIva } from "./cuentas";
+import { apuntes, captacion, cuentas, movimientos, porMeses, sinIva } from "./cuentas";
 import { diasEntre, finDeMes, hoyEnMadrid, rejilla, sumarMeses } from "./fechas";
 import { esFecha, Lector, leerEuros } from "./formularios";
-import { duracion, euros, eurosExactos, paraCampo } from "./formato";
-import { cobros, facturadoA, ingresosRecurrentes, ltvEstimado, periodoActual, seSolapan } from "./metricas";
+import { conSigno, duracion, euros, eurosExactos, paraCampo, puntos } from "./formato";
+import { cobros, facturadoA, ingresosRecurrentes, ltvEstimado, movimientoRecurrente, periodoActual, seSolapan } from "./metricas";
 import { comparable, desplazar, leerPeriodo } from "./periodos";
-import { ratioConjunto, suma } from "./rendimiento";
+import { conversion, ordenar, ratioConjunto, sinResultados, suma } from "./rendimiento";
 import { cifras, leerAviso, porUrgencia } from "./soporte";
 import type { Cliente, Gasto, Incidencia, Liquidacion, Publicacion, Suscripcion } from "./tipos";
 
@@ -109,6 +109,48 @@ describe("facturación", () => {
   });
 });
 
+describe("detalle de facturación", () => {
+  const pro = { plan: "pro" as const, importe: 97_00 };
+  it("explica cada euro que cambia el recurrente, y siempre cuadra", () => {
+    const clientes = [
+      cli([sub({ inicio: "2026-12-05" })]),
+      cli([sub({ fin: "2026-12-10" })]),
+      cli([sub({ fin: "2026-12-10" }), sub({ ...pro, inicio: "2026-12-10" })]),
+      cli([sub({ ...pro, fin: "2026-12-10" }), sub({ inicio: "2026-12-10" })]),
+      cli([sub({ inicio: "2026-12-02", fin: "2026-12-20" })]),
+    ];
+    const m = movimientoRecurrente(clientes, "2026-11-30", HOY);
+    expect(m).toEqual({ inicio: 227_00, altas: 65_00, ampliaciones: 32_00, reducciones: -32_00, bajas: -65_00, fin: 227_00 });
+    expect(m.inicio + m.altas + m.ampliaciones + m.reducciones + m.bajas).toBe(m.fin);
+    expect(m.fin).toBe(ingresosRecurrentes(clientes, HOY));
+  });
+  it("el libro suma lo mismo que las cuentas", () => {
+    const clientes = [cli([sub()]), cli([sub({ periodicidad: "anual", importe: 600_00, inicio: "2026-12-03" })])];
+    const ingresos = [{ id: "i", fecha: "2026-12-04", concepto: "i", importe: 180_00 }];
+    const gastos = [gasto(), gasto({ id: "g2", fecha: "2026-10-15", repite: "mensual" }), gasto({ id: "g3", fecha: "2027-01-02" })];
+    const libro = movimientos(clientes, ingresos, gastos, DICIEMBRE);
+    const c = cuentas(clientes, ingresos, apuntes(gastos, HOY), DICIEMBRE);
+    expect(libro.reduce((t, m) => t + m.importe, 0)).toBe(c.beneficio);
+    expect(libro.map((m) => m.fecha)).toEqual(["2026-12-15", "2026-12-10", "2026-12-04", "2026-12-03", "2026-12-01"]);
+    // Hacia delante: lo que se repite y lo ya apuntado.
+    expect(movimientos(clientes, ingresos, gastos, { inicio: "2026-12-25", fin: "2027-01-23" }).map((m) => m.importe)).toEqual([-100_00, 65_00, -100_00]);
+  });
+  it("cada mes lleva su cierre", () => {
+    const meses = porMeses([cli([sub({ fin: "2026-12-10" })])], [], [], HOY, HOY);
+    expect(meses.length).toBe(12);
+    expect(meses.slice(-2).map((m) => [m.activos, m.recurrente])).toEqual([[1, 65_00], [0, 0]]);
+  });
+  it("calcula el coste de captar solo con quien llega por un anuncio", () => {
+    const clientes = [cli([sub({ inicio: "2026-12-02" })], "anuncio_instagram"), cli([sub({ inicio: "2026-12-03" })]), cli([sub()], "anuncio_linkedin"), cli([])];
+    expect(captacion(clientes, 80_00, DICIEMBRE)).toEqual({ nuevos: 2, deAnuncio: 1, coste: 80_00 });
+    expect(captacion([], 80_00, DICIEMBRE).coste).toBeNull();
+  });
+  it("escribe los cambios con su signo", () => {
+    expect(conSigno(120_00, euros).replace(/\s/g, " ")).toBe("+120 €");
+    expect([conSigno(-0.312, puntos), conSigno(0, puntos)]).toEqual(["-31,2 pt", "0 pt"]);
+  });
+});
+
 describe("caja interna", () => {
   const pagos = (...g: Gasto[]) => apuntes(g, HOY);
   const liq = (de: "samu" | "fabian", importe: number): Liquidacion => ({ id: "l", fecha: HOY, de, importe, nota: "" });
@@ -139,6 +181,22 @@ describe("rendimiento", () => {
     expect(suma([pub({}), pub({})], "alcance")).toBeNull();
     expect(suma([pub({ alcance: 0 }), pub({})], "alcance")).toBe(0);
     expect(ratioConjunto([pub({ alcance: 100, interacciones: 10 }), pub({ interacciones: 500 })], "interacciones", "alcance")).toBe(0.1);
+  });
+});
+
+describe("histórico de marketing", () => {
+  const p = (id: string, clics: number | null, contactos: number | null = null) =>
+    ({ id, fecha: `2026-12-0${id}`, clics, contactos, impresiones: null, alcance: null, interacciones: null }) as Publicacion;
+  it("calcula la conversión de clic a contacto", () => {
+    expect([conversion(p("1", 40, 3)), conversion(p("1", 0, 3)), conversion(p("1", null, 3))]).toEqual([0.075, null, null]);
+  });
+  it("ordena en los dos sentidos y deja al final lo que no tiene dato", () => {
+    const lista = [p("1", 5), p("2", null), p("3", 9), p("4", 5)];
+    const orden = (asc: boolean) => ordenar(lista, (x) => x.clics, asc).map((x) => x.id).join("");
+    expect([orden(false), orden(true)]).toEqual(["3412", "4132"]);
+  });
+  it("un cero apuntado es un resultado", () => {
+    expect([sinResultados(p("1", null)), sinResultados(p("1", 0))]).toEqual([true, false]);
   });
 });
 

@@ -16,22 +16,24 @@ export default async function Marco({ children }: { children: ReactNode }) {
           <strong>Datos de ejemplo.</strong> Todo es inventado y se borra al reiniciar.
         </p>
       )}
-      <header className="cabecera">
-        <Link href="/facturacion" className="marca" aria-label="Clutch, inicio">
-          <Image src="/clutch-simbolo.png" alt="" width={48} height={36} priority />
-          <span>Clutch</span>
-        </Link>
-        <Navegacion />
-        <div className="sesion">
-          <Link href="/cuenta">{usuario.nombre}</Link>
-          <form action={salir}>
-            <button type="submit" className="boton-icono" aria-label="Cerrar sesión" title="Cerrar sesión">
-              <LogOut size={18} aria-hidden="true" />
-            </button>
-          </form>
-        </div>
-      </header>
-      <main>{children}</main>
+      <div className="marco">
+        <header className="lateral">
+          <Link href="/facturacion" className="marca" aria-label="Clutch, inicio">
+            <Image src="/clutch-simbolo.png" alt="" width={40} height={30} priority />
+            <span>Clutch</span>
+          </Link>
+          <Navegacion />
+          <div className="sesion">
+            <Link href="/cuenta">{usuario.nombre}</Link>
+            <form action={salir}>
+              <button type="submit" className="boton-icono" aria-label="Cerrar sesión" title="Cerrar sesión">
+                <LogOut size={18} aria-hidden="true" />
+              </button>
+            </form>
+          </div>
+        </header>
+        <main>{children}</main>
+      </div>
     </>
   );
 }

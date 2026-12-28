@@ -14,9 +14,9 @@ Panel interno de negocio de Clutch, la app para fisios, readaptadores y preparad
 
 ## Operating Context
 Seis secciones, fijadas por Samu:
-1. Facturación: números del negocio, facturación frente a gasto, ROAS, % de beneficio, gasto en % y € por categoría (mantenimiento, proveedores de servicios, subcontrataciones).
+1. Facturación: números del negocio, facturación frente a gasto, ROAS, % de beneficio, gasto en % y € por categoría (mantenimiento, proveedores de servicios, subcontrataciones). Densa y detallada, como un cuadro de mando y no como una web.
 2. Clientes: activos con sus datos, periodo de suscripción, fecha de alta, LTV y tamaño del servicio.
-3. Marketing: Instagram y LinkedIn por separado, con calendario de contenido y rendimiento de cada publicación o anuncio.
+3. Marketing: Instagram y LinkedIn por separado, cada una con una lista vertical de contenido por fecha (no un calendario) y un histórico del que sacar métricas: visitas, clics y conversión.
 4. Calendario: plazos y tareas de la empresa, asignados a Samu, a Fabián o a ambos.
 5. Caja interna: cada uno apunta sus gastos y el panel calcula cuánto le toca a cada uno.
 6. Soporte: incidencias que registra el bot de soporte de la app, con su información importante. El bot vive en la app, no aquí.

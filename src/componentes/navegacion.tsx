@@ -19,7 +19,7 @@ export function Navegacion() {
     <nav className="areas" aria-label="Secciones">
       {AREAS.map(({ ruta, nombre, Icono }) => (
         <Link key={ruta} href={ruta} aria-current={actual === ruta || actual.startsWith(`${ruta}/`) ? "page" : undefined}>
-          <Icono size={20} strokeWidth={1.75} aria-hidden="true" />
+          <Icono size={18} strokeWidth={1.75} aria-hidden="true" />
           {nombre}
         </Link>
       ))}

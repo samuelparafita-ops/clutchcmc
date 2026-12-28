@@ -4,9 +4,9 @@ Panel interno de negocio de Clutch, para dos usuarios: Samu y Fabián.
 
 | Sección | Qué hace |
 | --- | --- |
-| Facturación | Facturado, gastado y beneficio por mes, trimestre o año. ROAS, ratios y gasto por categoría. |
+| Facturación | Cifras clave contra el periodo anterior, cuenta de resultados, ingreso recurrente, captación, próximos 30 días, mes a mes y movimientos. |
 | Clientes | Plan, periodo pagado, alta, tamaño y LTV. Ficha con datos y suscripciones. |
-| Marketing | Instagram y LinkedIn: calendario de contenido y rendimiento de cada publicación o anuncio. |
+| Marketing | Instagram y LinkedIn: lista de contenido por fecha e histórico con visitas, clics y conversión de cada pieza. |
 | Calendario | Tareas, plazos y reuniones, para Samu, Fabián o ambos. |
 | Caja | Gastos que adelanta cada uno, reparto y quién debe a quién. |
 | Soporte | Incidencias que registra el bot de la app: qué pasa, a quién, quién la lleva y cómo se resolvió. |
@@ -44,6 +44,9 @@ Para cambiar las tablas, añade un archivo nuevo a `db/`. No edites uno ya aplic
 - **Beneficio**: facturado menos gastado. No es el beneficio fiscal.
 - **ROAS**: facturado a clientes que llegaron por un anuncio entre el gasto en Publicidad, en el mismo periodo.
 - **Ingreso recurrente al mes**: los pagos semestrales y anuales repartidos entre sus meses.
+- **Coste por cliente de anuncio**: gasto en Publicidad entre los clientes dados de alta en el periodo que llegaron por un anuncio.
+- **Próximos 30 días**: cobros de suscripciones activas y gastos que se repiten o ya están apuntados. No adivina gastos nuevos.
+- **Visitas** (Marketing): «Visualizaciones» en Instagram, «Impresiones» en LinkedIn. **CTR**: clics entre visitas. **Conversión**: contactos entre clics.
 - **LTV** de un cliente: lo que se le ha facturado hasta hoy. **LTV estimado**: cuota media por lo que dura un cliente (meses servidos entre bajas). Con pocas bajas es solo orientativo.
 - **Caja**: con IVA, porque es lo que ha salido del bolsillo. 50/50 salvo que se cambie en el gasto.
 - Un periodo a medias se compara con el mismo punto del anterior.
