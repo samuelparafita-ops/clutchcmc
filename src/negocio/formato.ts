@@ -6,6 +6,7 @@ const sinDecimales = new Intl.NumberFormat("es-ES", {
 });
 const entero = new Intl.NumberFormat("es-ES", { useGrouping: "always", maximumFractionDigits: 0 });
 const decimal = new Intl.NumberFormat("es-ES", { useGrouping: "always", maximumFractionDigits: 2 });
+const unDecimal = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 1 });
 const conPorcentaje = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 1 });
 
 /** Sin el "-0" que deja redondear cantidades negativas mínimas. */
@@ -25,6 +26,10 @@ export const numero = (n: number) => entero.format(n);
 export const veces = (n: number) => `${decimal.format(n)}×`;
 /** 0.081 → "8,1 %" */
 export const porcentaje = (n: number) => conPorcentaje.format(n);
+/** Con signo siempre a la vista: "+120 €", "-35 €". */
+export const conSigno = (n: number, formato: (n: number) => string) => (n > 0 ? `+${formato(n)}` : formato(n));
+/** 0.081 → "8,1 pt", para restar porcentajes. */
+export const puntos = (n: number) => `${unDecimal.format(limpio(Math.round(n * 1000) / 10))} pt`;
 /** 4850 → "48,50", para rellenar un campo. */
 export const paraCampo = (centimos: number) =>
   centimos % 100 === 0 ? String(centimos / 100) : (centimos / 100).toFixed(2).replace(".", ",");
@@ -38,6 +43,7 @@ const fecha = (opciones: Intl.DateTimeFormatOptions) => {
 
 export const fechaCorta = fecha({ day: "numeric", month: "short", year: "numeric" });
 export const diaMes = fecha({ day: "numeric", month: "short" });
+export const diaSemana = fecha({ weekday: "short", day: "numeric", month: "short" });
 export const diaLargo = fecha({ weekday: "long", day: "numeric", month: "long" });
 export const mesCorto = fecha({ month: "short" });
 export const mesLargo = fecha({ month: "long", year: "numeric" });

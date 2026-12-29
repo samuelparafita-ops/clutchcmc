@@ -7,10 +7,12 @@ export function ratio(a: number | null, b: number | null): number | null {
 
 export const interaccion = (p: Publicacion) => ratio(p.interacciones, p.alcance);
 export const ctr = (p: Publicacion) => ratio(p.clics, p.impresiones);
+/** De quien hace clic, cuántos acaban siendo un contacto. */
+export const conversion = (p: Publicacion) => ratio(p.contactos, p.clics);
 export const costeClic = (p: Publicacion) => ratio(p.inversion, p.clics);
 export const costeContacto = (p: Publicacion) => ratio(p.inversion, p.contactos);
 
-type Medida = "inversion" | "impresiones" | "alcance" | "interacciones" | "clics" | "contactos";
+export type Medida = "inversion" | "impresiones" | "alcance" | "interacciones" | "clics" | "contactos";
 
 /** Suma lo apuntado; null si no hay ni un dato, para no enseñar un cero falso. */
 export function suma(lista: Publicacion[], medida: Medida): number | null {
@@ -24,11 +26,17 @@ export function ratioConjunto(lista: Publicacion[], a: Medida, b: Medida): numbe
   return ratio(suma(completas, a), suma(completas, b));
 }
 
-export function mejor(lista: Publicacion[], valor: (p: Publicacion) => number | null, menos = false): string | null {
-  const con = lista.flatMap((p) => {
-    const v = valor(p);
-    return v === null ? [] : [{ id: p.id, v }];
+/** Sin ningún resultado apuntado. */
+export const sinResultados = (p: Publicacion) =>
+  p.impresiones === null && p.alcance === null && p.interacciones === null && p.clics === null && p.contactos === null;
+
+/** Ordena por un valor; las piezas que no lo tienen van siempre al final. */
+export function ordenar(lista: Publicacion[], valor: (p: Publicacion) => number | string | null, ascendente = false): Publicacion[] {
+  return lista.toSorted((a, b) => {
+    const [x, y] = [valor(a), valor(b)];
+    if (x === y) return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return x < y === ascendente ? -1 : 1;
   });
-  if (con.length < 2) return null;
-  return con.reduce((m, x) => ((menos ? x.v < m.v : x.v > m.v) ? x : m)).id;
 }

@@ -1,8 +1,8 @@
 import { CATEGORIAS } from "@/config/nombres";
 import { finDeMes, repeticiones, sumarMeses } from "./fechas";
-import { cobrosDeCliente } from "./metricas";
+import { alta, clientesActivos, cobros, cobrosDeCliente, ingresosRecurrentes } from "./metricas";
 import { dentro, type Tramo } from "./periodos";
-import type { Categoria, Cliente, Fecha, Gasto, Ingreso } from "./tipos";
+import type { Categoria, Cliente, Fecha, Gasto, Ingreso, Suscripcion } from "./tipos";
 
 /** Un pago concreto. Un gasto que se repite produce uno por cada vez. */
 export interface Apunte {
@@ -72,14 +72,62 @@ export interface Mes {
   mes: Fecha;
   facturado: number;
   gastado: number;
+  margen: number | null;
+  roas: number | null;
+  /** Al cierre del mes, o hoy si está en curso. */
+  recurrente: number;
+  activos: number;
 }
 
 /** Doce meses que terminan en el de `ultimo`; el mes en curso, hasta hoy. */
 export function porMeses(clientes: Cliente[], ingresos: Ingreso[], pagos: Apunte[], ultimo: Fecha, hoy: Fecha): Mes[] {
   return Array.from({ length: 12 }, (_, i) => {
     const mes = sumarMeses(`${ultimo.slice(0, 7)}-01`, i - 11);
-    const fin = finDeMes(mes);
-    const c = cuentas(clientes, ingresos, pagos, { inicio: mes, fin: fin < hoy ? fin : hoy });
-    return { mes, facturado: c.facturado, gastado: c.gastado };
+    const cierre = finDeMes(mes);
+    const fin = cierre < hoy ? cierre : hoy;
+    const { facturado, gastado, margen, roas } = cuentas(clientes, ingresos, pagos, { inicio: mes, fin });
+    return { mes, facturado, gastado, margen, roas, recurrente: ingresosRecurrentes(clientes, fin), activos: clientesActivos(clientes, fin) };
   });
+}
+
+/** Una línea del libro: positivo si entra, negativo si sale. Sin IVA. */
+export interface Movimiento {
+  clave: string;
+  fecha: Fecha;
+  importe: number;
+  origen: { cliente: Cliente; suscripcion: Suscripcion } | { ingreso: Ingreso } | { gasto: Gasto };
+}
+
+/** Todo lo que entra y sale en un tramo, por fecha. También sirve hacia delante, con lo ya comprometido. */
+export function movimientos(clientes: Cliente[], ingresos: Ingreso[], gastos: Gasto[], tramo: Tramo): Movimiento[] {
+  const lista: Movimiento[] = [];
+  for (const cliente of clientes) {
+    for (const suscripcion of cliente.suscripciones) {
+      for (const { fecha, importe } of cobros(suscripcion, tramo.fin)) {
+        lista.push({ clave: `${suscripcion.id}-${fecha}`, fecha, importe, origen: { cliente, suscripcion } });
+      }
+    }
+  }
+  for (const ingreso of ingresos) lista.push({ clave: ingreso.id, fecha: ingreso.fecha, importe: ingreso.importe, origen: { ingreso } });
+  for (const { gasto, fecha } of apuntes(gastos, tramo.fin)) {
+    lista.push({ clave: `${gasto.id}-${fecha}`, fecha, importe: -sinIva(gasto), origen: { gasto } });
+  }
+  return lista.filter((m) => dentro(m.fecha, tramo)).sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : b.importe - a.importe));
+}
+
+export interface Captacion {
+  nuevos: number;
+  /** De los nuevos, los que llegaron por un anuncio. */
+  deAnuncio: number;
+  /** Gasto en publicidad entre clientes llegados por un anuncio. */
+  coste: number | null;
+}
+
+export function captacion(clientes: Cliente[], publicidad: number, tramo: Tramo): Captacion {
+  const nuevos = clientes.filter((c) => {
+    const f = alta(c);
+    return f !== undefined && dentro(f, tramo);
+  });
+  const deAnuncio = nuevos.filter((c) => c.origen.startsWith("anuncio_")).length;
+  return { nuevos: nuevos.length, deAnuncio, coste: deAnuncio > 0 && publicidad > 0 ? publicidad / deAnuncio : null };
 }

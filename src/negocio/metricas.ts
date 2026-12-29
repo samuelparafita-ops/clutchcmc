@@ -83,3 +83,30 @@ export function seSolapan(subs: Pick<Suscripcion, "inicio" | "fin">[]): boolean 
     return siguiente !== undefined && (s.fin === null || s.fin > siguiente.inicio);
   });
 }
+
+export interface MovimientoRecurrente {
+  inicio: number;
+  altas: number;
+  ampliaciones: number;
+  reducciones: number;
+  bajas: number;
+  fin: number;
+}
+
+/**
+ * Cómo pasa el ingreso recurrente de un día a otro, comparando la cuota de cada cliente en los dos.
+ * Quien entra y se va entre medias no cuenta. Reducciones y bajas salen en negativo.
+ */
+export function movimientoRecurrente(clientes: Cliente[], desde: Fecha, hasta: Fecha): MovimientoRecurrente {
+  const m: MovimientoRecurrente = { inicio: 0, altas: 0, ampliaciones: 0, reducciones: 0, bajas: 0, fin: 0 };
+  for (const c of clientes) {
+    const [a, b] = [suscripcionActiva(c, desde), suscripcionActiva(c, hasta)].map((s) => (s ? ingresoMensual(s) : 0)) as [number, number];
+    m.inicio += a;
+    m.fin += b;
+    if (a === 0) m.altas += b;
+    else if (b === 0) m.bajas -= a;
+    else if (b > a) m.ampliaciones += b - a;
+    else m.reducciones += b - a;
+  }
+  return m;
+}

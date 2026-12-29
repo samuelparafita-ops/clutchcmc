@@ -30,6 +30,11 @@ export const CATEGORIAS: Record<Categoria, string> = {
 export const REPETICIONES: Record<Repeticion, string> = { no: "Una vez", mensual: "Cada mes", anual: "Cada año" };
 
 export const REDES: Record<Red, string> = { instagram: "Instagram", linkedin: "LinkedIn" };
+/** Qué dato de cada red se apunta como visitas. */
+export const VISITAS_EN: Record<Red, string> = {
+  instagram: "En Instagram, «Visualizaciones».",
+  linkedin: "En LinkedIn, «Impresiones».",
+};
 export const FORMATOS: Record<Formato, string> = {
   reel: "Reel",
   carrusel: "Carrusel",

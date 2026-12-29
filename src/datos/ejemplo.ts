@@ -95,6 +95,17 @@ export async function sembrar(bd: BaseDatos): Promise<void> {
     ["linkedin", "organica", "video", "Demo de 30 segundos: la ficha del atleta", 4, "samu"],
     ["linkedin", "organica", "texto", "¿Cuándo das el alta?", 8, "fabian"],
   ];
+  // Un año de piezas antiguas, para que el histórico tenga recorrido.
+  const temas = ["Fuerza en pretemporada", "Qué mirar antes del alta", "Wellness en dos minutos", "Lesión de isquios, paso a paso"];
+  for (let i = 0; i < 44; i++) {
+    const red: Red = i % 3 === 2 ? "linkedin" : "instagram";
+    const anuncio = i % 5 === 4;
+    const visitas = Math.round((5200 - i * 85) * (0.7 + ((i * 7) % 10) / 14));
+    const clics = Math.round(visitas * (anuncio ? 0.019 : 0.01));
+    const formato: Formato = red === "linkedin" ? (i % 2 ? "documento" : "texto") : i % 2 ? "carrusel" : "reel";
+    piezas.push([red, anuncio ? "anuncio" : "organica", formato, `${temas[i % 4]} (${i + 1})`, -29 - i * 7, i % 2 ? "samu" : "fabian",
+      [visitas, Math.round(visitas * 0.8), Math.round(visitas * 0.07), clics, Math.round(clics * 0.06), anuncio ? 40_00 : null]]);
+  }
   for (const [red, tipo, formato, titulo, fecha, responsable, n] of piezas) {
     await insertar("publicaciones", {
       red, tipo, formato, titulo, responsable, fecha: d(fecha), hora: "18:30",
